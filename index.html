@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班級到達探場地顯示系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen p-6">
+    <div class="max-w-7xl mx-auto h-screen flex flex-col">
+        <!-- 標題 -->
+        <div class="text-center mb-2">
+            <h1 class="text-3xl font-bold text-gray-800">各班到達操場情況</h1>
+        </div>
+
+        <!-- 統計資訊和未到達提醒 -->
+        <div class="flex gap-3 mb-3">
+            <!-- 統計資訊 -->
+            <div class="bg-white rounded-lg shadow-lg p-4 flex-1">
+                <div class="grid grid-cols-3 gap-4 text-center">
+                    <div class="bg-blue-50 rounded-lg p-4">
+                        <div class="text-8xl font-bold text-blue-600" id="totalClasses">12</div>
+                        <div class="text-lg text-gray-600">總班級數</div>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-4">
+                        <div class="text-8xl font-bold text-green-600" id="arrivedClasses">0</div>
+                        <div class="text-lg text-gray-600">已到達</div>
+                    </div>
+                    <div class="bg-orange-50 rounded-lg p-4">
+                        <div class="text-8xl font-bold text-orange-600" id="pendingClasses">12</div>
+                        <div class="text-lg text-gray-600">未到達</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 未到達班級提醒 -->
+            <div class="bg-red-50 border border-red-200 rounded-lg p-3 flex-1" id="pendingAlert">
+                <h3 class="text-xl font-semibold text-red-800 mb-2">🚨 尚未到達的班級：</h3>
+                <div class="flex flex-wrap gap-1" id="pendingList">
+                    <!-- 未到達班級將由 JavaScript 生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 班級列表 -->
+        <div class="grid grid-cols-4 gap-3 flex-1" id="classList">
+            <!-- 班級卡片將由 JavaScript 生成 -->
+        </div>
+
+        <!-- 重置按鈕 -->
+        <div class="text-center mt-2">
+            <button onclick="resetAll()" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg transition-colors duration-200">
+                重置所有狀態
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 班級資料
+        const classes = [
+            '1A', '1B', '1C', '1D',
+            '2A', '2B', '2C', '2D',
+            '3A', '3B', '3C', '3D'
+        ];
+
+        // 儲存到達狀態
+        let arrivalStatus = {};
+
+        // 初始化班級狀態
+        function initializeClasses() {
+            classes.forEach(className => {
+                arrivalStatus[className] = false;
+            });
+            renderClasses();
+            updateStats();
+        }
+
+        // 渲染班級卡片
+        function renderClasses() {
+            const classList = document.getElementById('classList');
+            classList.innerHTML = '';
+
+            classes.forEach(className => {
+                const isArrived = arrivalStatus[className];
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-xl shadow-lg p-3 transition-all duration-300 ${isArrived ? 'ring-2 ring-green-400' : ''}`;
+                
+                card.innerHTML = `
+                    <div class="text-center h-full flex flex-col justify-between">
+                        <div class="text-6xl font-bold text-gray-800 mb-4">${className}</div>
+                        <div class="mb-4">
+                            ${isArrived ? 
+                                '<div class="inline-flex items-center px-6 py-5 rounded-full text-3xl font-bold bg-green-100 text-green-800"><span class="w-6 h-6 bg-green-400 rounded-full mr-3"></span>已到達</div>' :
+                                '<div class="inline-flex items-center px-6 py-5 rounded-full text-3xl font-bold bg-orange-100 text-orange-800"><span class="w-6 h-6 bg-orange-400 rounded-full mr-3"></span>未到達</div>'
+                            }
+                        </div>
+                        <button 
+                            onclick="toggleArrival('${className}')" 
+                            class="${isArrived ? 
+                                'bg-green-500 hover:bg-green-600 text-white' : 
+                                'bg-red-500 hover:bg-red-600 text-white'
+                            } font-bold py-6 px-6 rounded-lg transition-colors duration-200 w-full text-3xl"
+                        >
+                            ${isArrived ? '✓ 已確認到達' : '到達後按此制'}
+                        </button>
+                    </div>
+                `;
+                
+                classList.appendChild(card);
+            });
+        }
+
+        // 切換到達狀態
+        function toggleArrival(className) {
+            arrivalStatus[className] = !arrivalStatus[className];
+            renderClasses();
+            updateStats();
+            
+            // 顯示提示訊息
+            if (arrivalStatus[className]) {
+                showNotification(`${className} 已標記為到達！`, 'success');
+            } else {
+                showNotification(`${className} 已取消到達標記`, 'info');
+            }
+        }
+
+        // 更新統計資訊
+        function updateStats() {
+            const total = classes.length;
+            const arrived = Object.values(arrivalStatus).filter(status => status).length;
+            const pending = total - arrived;
+
+            document.getElementById('totalClasses').textContent = total;
+            document.getElementById('arrivedClasses').textContent = arrived;
+            document.getElementById('pendingClasses').textContent = pending;
+
+            // 更新未到達班級列表
+            updatePendingList();
+        }
+
+        // 更新未到達班級列表
+        function updatePendingList() {
+            const pendingClasses = classes.filter(className => !arrivalStatus[className]);
+            const pendingList = document.getElementById('pendingList');
+            const pendingAlert = document.getElementById('pendingAlert');
+
+            if (pendingClasses.length === 0) {
+                pendingAlert.style.display = 'none';
+            } else {
+                pendingAlert.style.display = 'block';
+                pendingList.innerHTML = '';
+                
+                pendingClasses.forEach(className => {
+                    const badge = document.createElement('span');
+                    badge.className = 'inline-block bg-red-100 text-red-800 text-lg font-bold px-4 py-2 rounded-full border border-red-300';
+                    badge.textContent = className;
+                    pendingList.appendChild(badge);
+                });
+            }
+        }
+
+        // 重置所有狀態
+        function resetAll() {
+            if (confirm('確定要重置所有班級的到達狀態嗎？')) {
+                // 重置所有班級狀態為未到達
+                Object.keys(arrivalStatus).forEach(className => {
+                    arrivalStatus[className] = false;
+                });
+                renderClasses();
+                updateStats();
+                showNotification('所有狀態已重置', 'info');
+            }
+        }
+
+        // 顯示通知訊息
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-green-500' : type === 'info' ? 'bg-blue-500' : 'bg-gray-500';
+            
+            notification.className = `fixed top-4 right-4 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50 transform transition-all duration-300`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            // 動畫效果
+            setTimeout(() => {
+                notification.style.transform = 'translateX(0)';
+            }, 100);
+            
+            // 3秒後移除
+            setTimeout(() => {
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        // 頁面載入時初始化
+        document.addEventListener('DOMContentLoaded', initializeClasses);
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'979b79200249e2fe',t:'MTc1Njk2Nzc5My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
